@@ -36,6 +36,8 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 ## Review and adopt changes
 
+The review prints a path to `Compare files.txt` under `%LOCALAPPDATA%\PersonalDotfiles\comparisons`. Open it for the live and repo paths, file status, and the names of any generated `.diff` files. Read each diff from live to repo. These reports can contain private settings and are saved locally.
+
 The review reports WinGet-exportable apps added or removed since the last completed pass, CMS palette fields, Terminal defaults, file differences, and managed Windows registry values. A first review compares the current machine with the repo. Snapshots are per pass in `%LOCALAPPDATA%\PersonalDotfiles`. A WinGet export only includes apps it can identify. Files are tracked by hash so snapshots do not contain live VS Code settings or PowerShell script contents.
 
 Compare the live and repo files in VS Code before adopting a local edit. Use the [pass manifests](apps) for approved apps, [settings](settings) for app configuration, and [settings.ps1](settings.ps1) for Windows preferences. The review also prints desired pins and apps to check for unpinning. Start pin inspection uses Windows' layout export when available. Check taskbar pins manually. After installing Office or work apps, run `.\review.ps1 -OfferPinChanges` to revisit the preferred layout. During interactive pass 1, the script asks before guiding you through each Unpin action. The preferred pin order and unwanted apps are recorded in [settings/pins.json](settings/pins.json). This avoids applying an ongoing layout policy to an existing account.

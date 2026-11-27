@@ -102,7 +102,15 @@ function Compare-DotfilesState($Before, $After, [switch]$DesiredOnly) {
             $old = ConvertTo-Json -InputObject $Before.$section.$key -Compress -Depth 10
             $new = ConvertTo-Json -InputObject $After.$section.$key -Compress -Depth 10
             if ($old -eq $new) { continue }
-            if ($section -eq 'Files') { Write-Host "  ${section}: $key differs (compare live file with source)" }
+            if ($section -eq 'Files') { Write-Host "  ${section}: $key differs" }
+            elseif ($section -eq 'Windows') {
+                $setting = Get-DotfilesWindowsSettings | Where-Object Label -eq $key
+                if ($setting) {
+                    $oldStatus = Format-DotfilesWindowsValue $setting $Before.$section.$key
+                    $newStatus = Format-DotfilesWindowsValue $setting $After.$section.$key
+                    Write-Host "  Windows / ${key}: $oldStatus -> $newStatus"
+                }
+            }
             else { Write-Host "  $section / ${key}: $old -> $new" }
         }
     }
