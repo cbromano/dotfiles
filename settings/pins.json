@@ -1,0 +1,32 @@
+{
+    "Taskbar":  {
+                    "Pin":  [
+                                "File Explorer",
+                                "Google Chrome"
+                            ],
+                    "Unpin":  [
+                                  "Microsoft Edge",
+                                  "Microsoft Store",
+                                  "Copilot"
+                              ]
+                },
+    "Start":  {
+                  "Pin":  [
+                              "Excel",
+                              "Word",
+                              "VS Code",
+                              "Calculator",
+                              "Notepad",
+                              "Snipping Tool",
+                              "Quicken",
+                              "Windows App",
+                              "Bambu Studio",
+                              "Fusion"
+                          ],
+                  "Unpin":  [
+                                "Microsoft Edge",
+                                "Microsoft Store",
+                                "Copilot"
+                            ]
+              }
+}

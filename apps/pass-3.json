@@ -1,0 +1,8 @@
+[
+  {
+    "Id": "Valve.Steam",
+    "Name": "Steam",
+    "Source": "winget",
+    "Enabled": false
+  }
+]

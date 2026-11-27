@@ -1,0 +1,14 @@
+[
+  {
+    "Id": "FlipperDevicesInc.qFlipper",
+    "Name": "qFlipper",
+    "Source": "winget",
+    "Enabled": false
+  },
+  {
+    "Id": "RaspberryPiFoundation.RaspberryPiImager",
+    "Name": "Raspberry Pi Imager",
+    "Source": "winget",
+    "Enabled": false
+  }
+]

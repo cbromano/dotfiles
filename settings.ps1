@@ -1,154 +1,65 @@
-############################
-# Windows preferences. Dot-sourced by install.ps1 (elevated).
-# Each setting checks before changing anything.
-############################
+function Get-DotfilesWindowsSettings {
+    $explorer = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+    $edge = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'
+    $personalize = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+    $content = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+    @(
+        @{ Label = 'Show hidden files'; Path = $explorer; Name = 'Hidden'; Value = 1 }
+        @{ Label = 'Show file extensions'; Path = $explorer; Name = 'HideFileExt'; Value = 0 }
+        @{ Label = 'Turn off Snap Assist'; Path = $explorer; Name = 'SnapAssist'; Value = 0 }
+        @{ Label = 'Turn off Edge floating search'; Path = $edge; Name = 'WebWidgetAllowed'; Value = 0 }
+        @{ Label = 'Turn off Edge floating search at startup'; Path = $edge; Name = 'WebWidgetIsEnabledOnStartup'; Value = 0 }
+        @{ Label = 'Turn off Edge startup boost'; Path = $edge; Name = 'StartupBoostEnabled'; Value = 0 }
+        @{ Label = 'Turn off Edge background mode'; Path = $edge; Name = 'BackgroundModeEnabled'; Value = 0 }
+        @{ Label = 'Turn off Game Bar app capture'; Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR'; Name = 'AppCaptureEnabled'; Value = 0 }
+        @{ Label = 'Turn off Game DVR'; Path = 'HKCU:\System\GameConfigStore'; Name = 'GameDVR_Enabled'; Value = 0 }
+        @{ Label = 'Enable long paths'; Path = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'; Name = 'LongPathsEnabled'; Value = 1 }
+        @{ Label = 'Dark Windows mode'; Path = $personalize; Name = 'SystemUsesLightTheme'; Value = 0; Optional = $true }
+        @{ Label = 'Dark app mode'; Path = $personalize; Name = 'AppsUseLightTheme'; Value = 0; Optional = $true }
+        @{ Label = 'Hide taskbar search'; Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search'; Name = 'SearchboxTaskbarMode'; Value = 0; Optional = $true }
+        @{ Label = 'Show taskbar End task'; Path = "$explorer\TaskbarDeveloperSettings"; Name = 'TaskbarEndTask'; Value = 1; Optional = $true }
+        @{ Label = 'Reduce setup reminders'; Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement'; Name = 'ScoobeSystemSettingEnabled'; Value = 0; Optional = $true }
+        @{ Label = 'Hide Windows Welcome tips'; Path = $content; Name = 'SubscribedContent-310093Enabled'; Value = 0; Optional = $true }
+        @{ Label = 'Hide app suggestions'; Path = $content; Name = 'SilentInstalledAppsEnabled'; Value = 0; Optional = $true }
+        @{ Label = 'Hide Explorer sync promotions'; Path = $explorer; Name = 'ShowSyncProviderNotifications'; Value = 0; Optional = $true }
+        @{ Label = 'Black desktop background'; Path = 'HKCU:\Control Panel\Colors'; Name = 'Background'; Value = '0 0 0'; Type = 'String' }
+        @{ Label = 'Clear wallpaper image'; Path = 'HKCU:\Control Panel\Desktop'; Name = 'Wallpaper'; Value = ''; Type = 'String' }
+    )
+}
 
-# Screenshots: location selection is pending because OneDrive versus Dropbox has not been decided.
-# $screenshotDir = Join-Path $HOME 'Desktop\Screenshots'
-# $shellFolders = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders'
-# $screenshotsGuid = '{B7BEDE81-DF94-4682-A7D8-57A52620B86F}'
-# New-Item -ItemType Directory -Force -Path $screenshotDir | Out-Null
-# $current = (Get-ItemProperty -Path $shellFolders -Name $screenshotsGuid -ErrorAction SilentlyContinue).$screenshotsGuid
-# if ([Environment]::ExpandEnvironmentVariables("$current") -ne $screenshotDir) {
-#     New-ItemProperty -Path $shellFolders -Name $screenshotsGuid -Value '%USERPROFILE%\Desktop\Screenshots' -PropertyType ExpandString -Force | Out-Null
-#     Write-Info "Screenshots will now be saved to $screenshotDir."
-# }
-
-# Explorer: show hidden files and file extensions, and disable Snap Assist.
-$explorerAdvanced = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
-$explorerChanged = $false
-foreach ($pair in @(
-    @{ Name = 'Hidden'; Value = 1 },
-    @{ Name = 'HideFileExt'; Value = 0 },
-    @{ Name = 'SnapAssist'; Value = 0 }
-)) {
-    $existing = (Get-ItemProperty -Path $explorerAdvanced -Name $pair.Name -ErrorAction SilentlyContinue).($pair.Name)
-    if ($existing -ne $pair.Value) {
-        Set-ItemProperty -Path $explorerAdvanced -Name $pair.Name -Value $pair.Value -Type DWord
-        $explorerChanged = $true
+function Set-DotfilesWindowsSettings {
+    $wallpaperChanged = $false
+    foreach ($item in (Get-DotfilesWindowsSettings)) {
+        $key = Get-Item -LiteralPath $item.Path -ErrorAction SilentlyContinue
+        $current = if ($key) { $key.GetValue($item.Name) }
+        if ($null -ne $current -and $current -eq $item.Value) { continue }
+        if (-not (Confirm-DotfilesChange "$($item.Label) (current: '$current', proposed: '$($item.Value)')" -Baseline:(-not $item.Optional))) { continue }
+        $backup = [ordered]@{ Path = $item.Path; Name = $item.Name; Exists = ($null -ne $current); Value = $current; Kind = $(if ($null -ne $current) { $key.GetValueKind($item.Name).ToString() }) }
+        Add-DotfilesBackupRecord $backup 'registry.jsonl'
+        if (-not $key) { New-Item -Path $item.Path -Force | Out-Null }
+        $type = if ($item.Type) { $item.Type } else { 'DWord' }
+        New-ItemProperty -LiteralPath $item.Path -Name $item.Name -PropertyType $type -Value $item.Value -Force | Out-Null
+        Write-Info $item.Label
+        if ($item.Path -like 'HKCU:\Control Panel\*') { $wallpaperChanged = $true }
+    }
+    if ($wallpaperChanged) {
+        if (-not ('Dotfiles.Wallpaper' -as [type])) {
+            Add-Type -Namespace Dotfiles -Name Wallpaper -MemberDefinition '[DllImport("user32.dll", SetLastError = true)] public static extern bool SystemParametersInfo(int action, int parameter, string value, int flags);'
+        }
+        [Dotfiles.Wallpaper]::SystemParametersInfo(0x0014, 0, '', 3) | Out-Null
+    }
+    if (Get-Command git -ErrorAction SilentlyContinue) {
+        $value = Get-CommandOutput { git config --global --get core.longpaths }
+        if ($value.Trim() -ne 'true' -and (Confirm-DotfilesChange 'Enable Git long paths for this user' -Baseline)) {
+            Add-DotfilesBackupRecord @{ Name = 'core.longpaths'; Values = @(git config --global --get-all core.longpaths) } 'git.jsonl'
+            git config --global --replace-all core.longpaths true
+            if ($LASTEXITCODE -ne 0) { throw 'Could not update Git long-path preference.' }
+        }
+    }
+    if (Confirm-DotfilesChange 'Remove selected preinstalled Weather, Bing Search, Feedback Hub, Get Help and Xbox apps') {
+        foreach ($name in 'Microsoft.BingWeather','Microsoft.BingSearch','Microsoft.WindowsFeedbackHub','Microsoft.GetHelp','Microsoft.GamingApp','Microsoft.XboxGamingOverlay','Microsoft.XboxGameOverlay','Microsoft.XboxSpeechToTextOverlay') {
+            $package = Get-AppxPackage -Name $name
+            if ($package) { $package | Remove-AppxPackage }
+        }
     }
 }
-if ($explorerChanged) {
-    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
-    Write-Info 'Explorer now shows hidden files and file extensions; Snap Assist is off.'
-} else {
-    Write-Info 'Explorer already shows hidden files and file extensions, Snap Assist off. Skipping.'
-}
-
-# PowerToys remapping is skipped.
-
-# Edge: disable the floating search bar, startup boost, and background mode.
-$edgePolicy = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'
-$edgeChanged = $false
-if (-not (Test-Path $edgePolicy)) {
-    New-Item -Path $edgePolicy | Out-Null
-}
-foreach ($name in 'WebWidgetAllowed', 'WebWidgetIsEnabledOnStartup', 'StartupBoostEnabled', 'BackgroundModeEnabled') {
-    if ((Get-ItemProperty -Path $edgePolicy -Name $name -ErrorAction SilentlyContinue).$name -ne 0) {
-        Set-ItemProperty -Path $edgePolicy -Name $name -Value 0 -Type DWord
-        $edgeChanged = $true
-    }
-}
-if ($edgeChanged) {
-    Write-Info 'Edge: search bar, startup boost, and background mode turned off.'
-} else {
-    Write-Info 'Edge already quiet. Skipping.'
-}
-
-# Game Bar: disable background recording and capture.
-$gameDvrChanged = $false
-if (-not (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR')) {
-    New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR' | Out-Null
-}
-foreach ($pair in @(
-    @{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR'; Name = 'AppCaptureEnabled' },
-    @{ Path = 'HKCU:\System\GameConfigStore'; Name = 'GameDVR_Enabled' }
-)) {
-    if ((Get-ItemProperty -Path $pair.Path -Name $pair.Name -ErrorAction SilentlyContinue).($pair.Name) -ne 0) {
-        Set-ItemProperty -Path $pair.Path -Name $pair.Name -Value 0 -Type DWord
-        $gameDvrChanged = $true
-    }
-}
-if ($gameDvrChanged) {
-    Write-Info 'Game Bar background recording turned off.'
-} else {
-    Write-Info 'Game Bar background recording already off. Skipping.'
-}
-
-# Remove unwanted preinstalled apps, while retaining Phone Link and Widgets.
-$unwantedApps = @(
-    'Microsoft.BingWeather',
-    'Microsoft.BingSearch',
-    'Microsoft.WindowsFeedbackHub',
-    'Microsoft.GetHelp',
-    'Microsoft.GamingApp',
-    'Microsoft.XboxGamingOverlay',
-    'Microsoft.XboxGameOverlay',
-    'Microsoft.XboxSpeechToTextOverlay'
-)
-$removed = 0
-foreach ($app in $unwantedApps) {
-    $pkg = Get-AppxPackage -Name $app -ErrorAction SilentlyContinue
-    if ($pkg) {
-        $pkg | Remove-AppxPackage -ErrorAction SilentlyContinue
-        $removed++
-    }
-}
-if ($removed -gt 0) {
-    Write-Info "Removed $removed unwanted preinstalled app(s)."
-} else {
-    Write-Info 'Unwanted preinstalled apps already removed. Skipping.'
-}
-
-# OneDrive is retained.
-
-# Enable Windows and Git long-path support.
-$fileSystem = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'
-if ((Get-ItemProperty -Path $fileSystem -Name LongPathsEnabled -ErrorAction SilentlyContinue).LongPathsEnabled -eq 1) {
-    Write-Info 'Long paths are already enabled. Skipping.'
-} else {
-    Set-ItemProperty -Path $fileSystem -Name LongPathsEnabled -Value 1 -Type DWord
-    Write-Info 'Long paths enabled.'
-}
-if (Get-Command git -ErrorAction SilentlyContinue) {
-    git config --global core.longpaths true
-}
-
-# Windows sudo is skipped.
-
-# Keep the desktop background black.
-$desktopColors = 'HKCU:\Control Panel\Colors'
-$desktop = 'HKCU:\Control Panel\Desktop'
-$backgroundChanged = $false
-if ((Get-ItemProperty -Path $desktopColors -Name Background -ErrorAction SilentlyContinue).Background -ne '0 0 0') {
-    Set-ItemProperty -Path $desktopColors -Name Background -Value '0 0 0' -Type String
-    $backgroundChanged = $true
-}
-if ((Get-ItemProperty -Path $desktop -Name Wallpaper -ErrorAction SilentlyContinue).Wallpaper) {
-    Set-ItemProperty -Path $desktop -Name Wallpaper -Value '' -Type String
-    $backgroundChanged = $true
-}
-if ($backgroundChanged) {
-    Add-Type -Namespace Dotfiles -Name Wallpaper -MemberDefinition '[DllImport("user32.dll", SetLastError = true)] public static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);'
-    [Dotfiles.Wallpaper]::SystemParametersInfo(0x0014, 0, '', 0x03) | Out-Null
-    Write-Info 'Desktop background set to black.'
-} else {
-    Write-Info 'Desktop background is already black. Skipping.'
-}
-
-# Optional wallpaper update functionality. Disabled while no custom wallpaper is selected.
-# $wallpaper = Join-Path $PSScriptRoot 'settings\Desktop.png'
-# if (-not (Test-Path $wallpaper)) {
-#     Write-Warn "Desktop image not found at $wallpaper. Skipping desktop background."
-# } elseif ((Get-ItemProperty 'HKCU:\Control Panel\Desktop').Wallpaper -eq $wallpaper) {
-#     Write-Info 'Desktop background is already set. Skipping.'
-# } else {
-#     $spotlight = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\DesktopSpotlight\Settings'
-#     if (Test-Path $spotlight) {
-#         Set-ItemProperty $spotlight -Name EnabledState -Value 0 -Type DWord
-#     }
-#     Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name WallpaperStyle -Value '10'
-#     Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name TileWallpaper -Value '0'
-#     Add-Type -Namespace Dotfiles -Name Wallpaper -MemberDefinition '[DllImport("user32.dll", SetLastError = true)] public static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);'
-#     [Dotfiles.Wallpaper]::SystemParametersInfo(0x0014, 0, $wallpaper, 0x03) | Out-Null
-# }

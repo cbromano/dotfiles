@@ -1,0 +1,44 @@
+[
+  {
+    "Id": "3Dconnexion.3DxWare.10",
+    "Name": "3Dconnexion hardware",
+    "Source": "winget",
+    "Enabled": false
+  },
+  {
+    "Id": "Bambulab.Bambustudio",
+    "Name": "Bambu Studio",
+    "Source": "winget",
+    "Enabled": false
+  },
+  {
+    "Id": "AntibodySoftware.WizTree",
+    "Name": "WizTree",
+    "Source": "winget",
+    "Enabled": false
+  },
+  {
+    "Id": "GIMP.GIMP",
+    "Name": "GIMP",
+    "Source": "winget",
+    "Enabled": false
+  },
+  {
+    "Id": "Autodesk.Fusion",
+    "Name": "Fusion",
+    "Source": "winget",
+    "Enabled": false
+  },
+  {
+    "Id": "Inkscape.Inkscape",
+    "Name": "Inkscape",
+    "Source": "winget",
+    "Enabled": false
+  },
+  {
+    "Id": "Quicken.Quicken",
+    "Name": "Quicken",
+    "Source": "winget",
+    "Enabled": false
+  }
+]

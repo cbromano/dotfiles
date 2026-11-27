@@ -1,0 +1,92 @@
+[
+  {
+    "Id": "Microsoft.PowerShell",
+    "Name": "PowerShell 7",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
+    "Id": "Microsoft.WindowsTerminal",
+    "Name": "Windows Terminal",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
+    "Id": "Microsoft.PowerToys",
+    "Name": "PowerToys",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
+    "Id": "sharkdp.bat",
+    "Name": "bat",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
+    "Id": "bootandy.dust",
+    "Name": "dust",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
+    "Id": "eza-community.eza",
+    "Name": "eza",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
+    "Id": "Git.Git",
+    "Name": "Git",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
+    "Id": "Google.Chrome",
+    "Name": "Chrome",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
+    "Id": "Microsoft.VisualStudioCode",
+    "Name": "VS Code",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
+    "Id": "Microsoft.Teams",
+    "Name": "Teams",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
+    "Id": "VideoLAN.VLC",
+    "Name": "VLC",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
+    "Id": "9N1F85V9T8BN",
+    "Name": "Windows App",
+    "Source": "msstore",
+    "Enabled": true
+  },
+  {
+    "Id": "Dropbox.Dropbox",
+    "Name": "Dropbox",
+    "Source": "winget",
+    "Enabled": false
+  },
+  {
+    "Id": "Microsoft.OneDrive",
+    "Name": "OneDrive",
+    "Source": "winget",
+    "Enabled": false
+  },
+  {
+    "Id": "Logitech.OptionsPlus",
+    "Name": "Logi Options+",
+    "Source": "winget",
+    "Enabled": false
+  }
+]

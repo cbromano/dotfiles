@@ -1,104 +1,54 @@
 # Windows Dotfiles
 
-This repository is my Windows 11 configuration, based on
-[CoreyMSchafer/dotfiles](https://github.com/CoreyMSchafer/dotfiles) and maintained
-in my own fork at [cbromano/dotfiles](https://github.com/cbromano/dotfiles).
+Personal Windows 11 setup based on [Corey Schafer's dotfiles](https://github.com/CoreyMSchafer/dotfiles).
 
-> [!WARNING]
-> These configurations are highly personalized. The installer can install
-> software, change system settings, and replace existing configuration files.
-> Review [install.ps1](install.ps1) and [winget.txt](winget.txt) before running it.
-
-## Installation
-
-Clone the `myWindowsDotfile` branch because it is the branch containing this
-Windows setup:
+Clone the Windows branch into a location you control. Run the scripts from your own Windows account. For installation and restore, open Terminal as administrator using that same account.
 
 ```powershell
-winget install --id Git.Git --exact
-git clone --branch myWindowsDotfile https://github.com/cbromano/dotfiles.git $HOME\dotfiles
-cd $HOME\dotfiles
+winget install --id Git.Git --exact --source winget
+git clone --branch myWindowsDotfile https://github.com/cbromano/dotfiles.git "$HOME\dotfiles"
+Set-Location "$HOME\dotfiles"
 ```
 
-Open Windows Terminal as Administrator, then run:
+## Review, install, and rerun
 
 ```powershell
-Set-ExecutionPolicy Bypass -Scope Process
-& $HOME\dotfiles\install.ps1
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\review.ps1 -Pass 1
+.\install.ps1 -Pass 1
+.\install.ps1 -Pass 2
 ```
 
-Use `-NoInput` to skip the sign-in and setup pauses:
+- Pass 1 gets its apps from [apps/pass-1.json](apps/pass-1.json). Sync and hardware apps are offered separately. It also reviews PowerShell, Windows Terminal, VS Code, and Windows settings with you.
+- Passes 2 through 4 offer work tools, gaming tools, and occasional utilities independently. Review package IDs and sources before enabling additional candidates in [apps](apps).
+- Prompts default to no. Use `-NoInput` for the existing baseline packages, missing baseline configuration files, and baseline Windows preferences. Optional changes and overwrites of existing config files require an interactive run. App removal is opt-in and may require a Store reinstall to undo.
+- Open Terminal once so it creates its settings file before trying to apply the CMS scheme. Install Office manually before pinning Excel and Word. Use Windows Settings to choose Chrome as your default browser and sign in to apps and configure FancyZones as needed.
+
+### App manifest fields
+
+| Field | Effect |
+| --- | --- |
+| `Id` | Exact package ID WinGet uses to check for and install the app. |
+| `Name` | Readable label for people editing the manifest. The installer ignores it. |
+| `Source` | WinGet catalog to use, usually `winget` or `msstore`. The installer passes `--silent` for sources other than `msstore`. |
+| `Enabled` | `true` includes the app in the baseline. If absent, the installer prompts in interactive runs and installs it automatically with `-NoInput`. `false` offers it only in interactive runs. |
+
+## Review and adopt changes
+
+The review reports WinGet-exportable apps added or removed since the last completed pass, CMS palette fields, Terminal defaults, file differences, and managed Windows registry values. A first review compares the current machine with the repo. Snapshots are per pass in `%LOCALAPPDATA%\PersonalDotfiles`. A WinGet export only includes apps it can identify. Files are tracked by hash so snapshots do not contain live VS Code settings or PowerShell script contents.
+
+Compare the live and repo files in VS Code before adopting a local edit. Use the [pass manifests](apps) for approved apps, [settings](settings) for app configuration, and [settings.ps1](settings.ps1) for Windows preferences. The review also prints desired pins and apps to check for unpinning. Start pin inspection uses Windows' layout export when available. Check taskbar pins manually. After installing Office or work apps, run `.\review.ps1 -OfferPinChanges` to revisit the preferred layout. During interactive pass 1, the script asks before guiding you through each Unpin action. The preferred pin order and unwanted apps are recorded in [settings/pins.json](settings/pins.json). This avoids applying an ongoing layout policy to an existing account.
+
+## Restore
+
+Before changing a managed file, Windows registry value, or the Git long-path preference, the installer records the original under `$HOME\.dotfiles_backup`. To review and restore individual entries from a run:
 
 ```powershell
-& $HOME\dotfiles\install.ps1 -NoInput
+.\restore.ps1 -BackupDirectory "$HOME\.dotfiles_backup\<run-folder>"
 ```
 
-The repository must be located at `$HOME\dotfiles`. The script is safe to rerun:
-it skips installed packages and backs up files before replacing them.
+The restore command handles file contents and recorded settings. It leaves any restored files as ordinary files. App installs and removals are outside this restore command. Sign out and back in if Windows settings need to refresh.
 
-## What the Installer Does
+## Pending setup choices
 
-- Installs winget packages listed in [winget.txt](winget.txt).
-- Links the PowerShell profile for PowerShell 7 and Windows PowerShell 5.1.
-- Installs PSFzf for PowerShell 7 when available.
-- Configures the Windows Terminal color scheme and default profile.
-- Links the global Ruff configuration and Prettier configuration.
-- Prompts for optional account sign-ins and desktop setup.
-
-The following items are included in the repository but are not currently linked
-by `install.ps1`: bat configuration and bat themes.
-
-## Configuration Files
-
-- [install.ps1](install.ps1): Main Windows installer.
-- [helpers.ps1](helpers.ps1): Logging, backup, and symlink helpers.
-- [winget.txt](winget.txt): winget package and application IDs.
-- [Microsoft.PowerShell_profile.ps1](settings/Microsoft.PowerShell_profile.ps1):
-  PowerShell prompt and shell helpers.
-- [cms-scheme.json](settings/cms-scheme.json): Windows Terminal color scheme.
-- [terminal-defaults.json](settings/terminal-defaults.json): Windows Terminal defaults.
-- [settings.ps1](settings.ps1): Selective Windows preferences for Explorer, Edge,
-  Game Bar, unwanted apps, long paths, and a black desktop background.
-- [ruff.toml](settings/ruff.toml): Global Ruff configuration copied to
-  `$env:APPDATA\ruff\ruff.toml`.
-- [prettierrc.json](settings/prettierrc.json): Prettier configuration copied to
-  `$HOME\.prettierrc`.
-- [VSCode-Settings.json](settings/VSCode-Settings.json): VS Code settings copied
-  to `$env:APPDATA\Code\User\settings.json`.
-- [VSCode-Keybindings.json](settings/VSCode-Keybindings.json): VS Code keybindings
-  copied to `$env:APPDATA\Code\User\keybindings.json`.
-
-## SSH into this PC
-
-Windows ships the OpenSSH server as an optional feature. From an elevated
-PowerShell:
-
-```powershell
-Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
-Set-Service sshd -StartupType Automatic
-Set-NetConnectionProfile -NetworkCategory Private
-Start-Service sshd
-New-ItemProperty -Path 'HKLM:\SOFTWARE\OpenSSH' -Name DefaultShell `
-  -Value 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' `
-  -PropertyType String -Force
-Restart-Service sshd
-```
-
-Administrator accounts must store their authorized keys in
-`C:\ProgramData\ssh\administrators_authorized_keys`, not `~\.ssh\authorized_keys`:
-
-```powershell
-Set-Content C:\ProgramData\ssh\administrators_authorized_keys `
-  'ssh-ed25519 AAAA... you@host' -Encoding ascii
-icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r `
-  /grant Administrators:F /grant SYSTEM:F
-```
-
-Connect with `ssh <user>@<computer-name>`.
-
-## Customizing
-
-Review and edit [winget.txt](winget.txt), [install.ps1](install.ps1), and files
-under [settings](settings/) to suit your machine. Because [winget.txt](winget.txt)
-contains exact package IDs, test package changes on a disposable setup before
-running the installer on a primary machine.
+The generated unattended XMLs are reference material. Review taskbar and Start layout, Windows accent, screenshots folder, Store matches, hardware tools, and device-specific preferences individually. Test pass 1, a rerun, and restore in a clean Windows 11 VM before promoting the Windows branch to master.

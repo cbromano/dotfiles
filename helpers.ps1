@@ -3,7 +3,7 @@
 # Windows-1252: keep them plain ASCII.
 
 # One timestamped backup folder per run, created only if needed
-$script:BackupDir = Join-Path $HOME ".dotfiles_backup\$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss')"
+$script:BackupDir = Join-Path $HOME ".dotfiles_backup\$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss-fff')"
 
 # One Write-Host per line (a colored tag via -NoNewline splits the line in logged runs)
 $e = [char]27
@@ -65,4 +65,62 @@ function Invoke-Native([scriptblock]$command) {
 # Re-read PATH from the registry so tools winget just installed are callable in this session
 function Update-Path {
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+}
+
+function Confirm-DotfilesChange([string]$Message, [switch]$Baseline) {
+    if ($NoInput) { return [bool]$Baseline }
+    return (Read-Host "$Message [y/N]") -match '^(y|yes)$'
+}
+
+function Add-DotfilesBackupRecord($Record, [string]$File) {
+    New-Item -ItemType Directory -Path $script:BackupDir -Force | Out-Null
+    $Record | ConvertTo-Json -Depth 8 -Compress | Add-Content -LiteralPath (Join-Path $script:BackupDir $File) -Encoding UTF8
+}
+
+function Backup-DotfilesFile([string]$Path) {
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    $copy = $null
+    $link = $null
+    if ($item) {
+        if ($item.PSIsContainer) { throw "Expected a file at $Path." }
+        if ($item.LinkType -eq 'SymbolicLink') { $link = @($item.Target)[0] }
+        $copy = [guid]::NewGuid().ToString() + '-' + $item.Name
+        New-Item -ItemType Directory -Path $script:BackupDir -Force | Out-Null
+        [IO.File]::Copy($Path, (Join-Path $script:BackupDir $copy))
+    }
+    Add-DotfilesBackupRecord @{ Path = $Path; Backup = $copy; Link = $link } 'files.jsonl'
+}
+
+function Write-DotfilesText([string]$Path, [string]$Text) {
+    $temp = Join-Path (Split-Path -Parent $Path) ([guid]::NewGuid().ToString() + '.tmp')
+    try {
+        [IO.File]::WriteAllText($temp, $Text + [Environment]::NewLine)
+        [IO.File]::Replace($temp, $Path, [System.Management.Automation.Language.NullString]::Value)
+    } finally {
+        if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp }
+    }
+}
+
+function Copy-DotfilesConfig([string]$Source, [string]$Destination) {
+    Backup-DotfilesFile $Destination
+    $parent = Split-Path -Parent $Destination
+    New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    $temp = Join-Path $parent ([guid]::NewGuid().ToString() + '.tmp')
+    try {
+        [IO.File]::Copy($Source, $temp)
+        $existing = Get-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+        if ($existing -and $existing.LinkType -eq 'SymbolicLink') {
+            Remove-Item -LiteralPath $Destination -Force
+            try { [IO.File]::Move($temp, $Destination) }
+            catch {
+                if (-not (Get-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue)) {
+                    New-Item -ItemType SymbolicLink -Path $Destination -Target @($existing.Target)[0] | Out-Null
+                }
+                throw
+            }
+        } elseif ($existing) { [IO.File]::Replace($temp, $Destination, [System.Management.Automation.Language.NullString]::Value) }
+        else { [IO.File]::Move($temp, $Destination) }
+    } finally {
+        if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp }
+    }
 }
