@@ -20,6 +20,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
 - Pass 1 gets its apps from [apps/pass-1.json](apps/pass-1.json). Sync and hardware apps are offered separately. It also reviews PowerShell, Windows Terminal, VS Code, and Windows settings with you.
+- Pass 1 also installs JetBrains Mono for the current user from the [official release](https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304). Accept the prompt in an interactive run or use `-NoInput`.
 - Passes 2 through 4 offer work tools, gaming tools, and occasional utilities independently. Review package IDs and sources before enabling additional candidates in [apps](apps).
 - Prompts default to no. Use `-NoInput` for the existing baseline packages, missing baseline configuration files, and baseline Windows preferences. Optional changes and overwrites of existing config files require an interactive run. App removal is opt-in and may require a Store reinstall to undo.
 - Open Terminal once so it creates its settings file before trying to apply the CMS scheme. Install Office manually before pinning Excel and Word. Use Windows Settings to choose Chrome as your default browser and sign in to apps and configure FancyZones as needed.

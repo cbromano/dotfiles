@@ -37,6 +37,13 @@ foreach ($package in ($packages + $offeredPackages)) {
 Update-Path
 
 if ($Pass -eq '1') {
+    . "$PSScriptRoot\fonts.ps1"
+    try { Install-JetBrainsMono }
+    catch {
+        Write-Warn "Could not install JetBrains Mono: $($_.Exception.Message)"
+        $failed += 'JetBrains Mono'
+    }
+
     foreach ($entry in (Get-DotfilesFiles).GetEnumerator()) {
         $source = Join-Path "$PSScriptRoot\settings" $entry.Value[0]
         $destination = $entry.Value[1]
