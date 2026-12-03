@@ -51,7 +51,3 @@ Before changing a managed file, Windows registry value, or the Git long-path pre
 ```
 
 The restore command handles file contents and recorded settings. It leaves any restored files as ordinary files. App installs and removals are outside this restore command. Sign out and back in if Windows settings need to refresh.
-
-## Pending setup choices
-
-The generated unattended XMLs are reference material. Review taskbar and Start layout, Windows accent, screenshots folder, Store matches, hardware tools, and device-specific preferences individually. Test pass 1, a rerun, and restore in a clean Windows 11 VM before promoting the Windows branch to master.

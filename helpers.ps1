@@ -9,41 +9,12 @@ $script:BackupDir = Join-Path $HOME ".dotfiles_backup\$(Get-Date -Format 'yyyy-M
 $e = [char]27
 function Write-Info([string]$msg)  { Write-Host "$e[34m[info]$e[0m $msg" }
 function Write-Warn([string]$msg)  { Write-Host "$e[33m[warn]$e[0m $msg" }
-function Write-Err([string]$msg)   { Write-Host "$e[31m[error]$e[0m $msg" }
 
 # Prompt for a manual step, then wait for Enter
 function Pause-For([string]$msg) {
     Write-Host ''
     Write-Host $msg
     Read-Host 'Press enter to continue...' | Out-Null
-}
-
-# Read a manifest file's entries, skipping comments and blank lines
-function Read-Manifest([string]$path) {
-    Get-Content $path | Where-Object { $_ -notmatch '^\s*#' -and $_ -notmatch '^\s*$' } | ForEach-Object { $_.Trim() }
-}
-
-# Link-WithBackup <source> <target>: symlink, backing up any real file already
-# at <target>. Skips links that already point at <source>.
-function Link-WithBackup([string]$src, [string]$dst) {
-    if (-not (Test-Path $src)) { Write-Warn "Skipping link for ${dst}: source ${src} does not exist."; return }
-    $existing = Get-Item -LiteralPath $dst -ErrorAction SilentlyContinue
-    # .Target works in 5.1 and 7 (.LinkTarget is 7-only); 5.1 returns an array
-    $target = if ($existing) { @($existing.Target)[0] -replace '^\\\\\?\\', '' }
-    if ($existing -and $existing.LinkType -eq 'SymbolicLink' -and $target -and
-        [IO.Path]::GetFullPath($target) -eq [IO.Path]::GetFullPath($src)) {
-        Write-Info "$dst is already linked. Skipping."; return
-    }
-    if ($existing -and $existing.LinkType -ne 'SymbolicLink') {
-        New-Item -ItemType Directory -Force $script:BackupDir | Out-Null
-        Move-Item $dst (Join-Path $script:BackupDir $existing.Name)
-        Write-Info "Backed up existing $($existing.Name) to $script:BackupDir\"
-    } elseif ($existing) {
-        Remove-Item $dst -Force   # a stale link pointing elsewhere
-    }
-    New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
-    New-Item -ItemType SymbolicLink -Path $dst -Target $src | Out-Null
-    Write-Info "Linked $dst -> $src"
 }
 
 # Run a native command and return its stdout + stderr as one string ($LASTEXITCODE stays
