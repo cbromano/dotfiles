@@ -1,5 +1,11 @@
 [
   {
+    "Id": "JGraph.Draw",
+    "Name": "draw.io Desktop",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
     "Id": "Valve.Steam",
     "Name": "Steam",
     "Source": "winget",

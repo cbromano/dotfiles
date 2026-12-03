@@ -1,5 +1,29 @@
 [
   {
+    "Id": "9PLM9XGG6VKS",
+    "Name": "ChatGPT",
+    "Source": "msstore",
+    "Enabled": true
+  },
+  {
+    "Id": "Anthropic.Claude",
+    "Name": "Claude",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
+    "Id": "Google.Antigravity",
+    "Name": "Google Antigravity",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
+    "Id": "Okta.OktaVerify",
+    "Name": "Okta Verify",
+    "Source": "winget",
+    "Enabled": true
+  },
+  {
     "Id": "3Dconnexion.3DxWare.10",
     "Name": "3Dconnexion hardware",
     "Source": "winget",
